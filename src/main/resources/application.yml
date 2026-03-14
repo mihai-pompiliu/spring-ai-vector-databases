@@ -1,0 +1,100 @@
+spring:
+  application:
+    name: spring-ai-vector-databases
+
+  # OpenAI-compatible API via Docker Model Runner
+  ai:
+    openai:
+      base-url: http://localhost:12434/engines
+      api-key: no-key-needed
+      chat:
+        options:
+          model: ai/llama3.2:latest
+      embedding:
+        options:
+          model: docker.io/ai/mxbai-embed-large:latest
+
+# Logging
+logging:
+  level:
+    com.example.ai: DEBUG
+    org.springframework.ai: INFO
+
+---
+# Default profile: SimpleVectorStore (in-memory, no external DB)
+spring:
+  config:
+    activate:
+      on-profile: default
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.vectorstore.chroma.autoconfigure.ChromaVectorStoreAutoConfiguration
+      - org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration
+      - org.springframework.ai.vectorstore.qdrant.autoconfigure.QdrantVectorStoreAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration
+
+---
+# ChromaDB Profile
+spring:
+  config:
+    activate:
+      on-profile: chroma
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration
+      - org.springframework.ai.vectorstore.qdrant.autoconfigure.QdrantVectorStoreAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration
+  ai:
+    vectorstore:
+      chroma:
+        client:
+          host: http://localhost
+          port: 8000
+          key-token: naresh
+        collection-name: spring-ai-docs
+        initialize-schema: true
+
+---
+# PgVector Profile
+spring:
+  config:
+    activate:
+      on-profile: pgvector
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.vectorstore.chroma.autoconfigure.ChromaVectorStoreAutoConfiguration
+      - org.springframework.ai.vectorstore.qdrant.autoconfigure.QdrantVectorStoreAutoConfiguration
+  datasource:
+    url: jdbc:postgresql://localhost:5432/myapp_db
+    username: app_user
+    password: naresh
+  ai:
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 1024
+        initialize-schema: true
+
+---
+# Qdrant Profile
+spring:
+  config:
+    activate:
+      on-profile: qdrant
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.vectorstore.chroma.autoconfigure.ChromaVectorStoreAutoConfiguration
+      - org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration
+  ai:
+    vectorstore:
+      qdrant:
+        host: localhost
+        port: 6334
+        api-key: naresh
+        collection-name: spring-ai-docs
+        initialize-schema: true
